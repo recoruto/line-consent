@@ -1,19 +1,35 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import liff from "@line/liff"
 import { supabase } from "./lib/supabase"
 
 export default function Home() {
   const [loading, setLoading] = useState(false)
+  const [userId, setUserId] = useState<string | null>(null)
+
+  useEffect(() => {
+    liff.init({ liffId: "2009267684-Gb7yIPK9" }).then(() => {
+      if (!liff.isLoggedIn()) {
+        liff.login()
+      } else {
+        liff.getProfile().then((profile) => {
+          setUserId(profile.userId)
+        })
+      }
+    })
+  }, [])
 
   const handleAgree = async () => {
+    if (!userId) return alert("ユーザー情報取得できていません")
+
     setLoading(true)
 
     const { error } = await supabase.from("consents").insert([
       {
-        line_user_id: "test-user-123",
-        terms_version: "v1.0"
-      }
+        line_user_id: userId,
+        terms_version: "v1.0",
+      },
     ])
 
     if (error) {
